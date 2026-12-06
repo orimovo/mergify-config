@@ -50,6 +50,9 @@ jobs:
   ci-ok:
     if: always()
     needs: [changes, test]
+    permissions:
+      contents: read   # checks out the action under test
+      actions: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
