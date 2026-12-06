@@ -13,6 +13,6 @@ for (const job of result.blocking) {
   console.log(`::error::${job.name}: ${job.result}`);
 }
 if (result.reason === 'invalid-needs') {
-  console.log('::error::The needs input is not a JSON object. Pass ${{ toJSON(needs) }}.');
+  console.log('::error::The needs input is not a JSON object. Pass toJSON(needs).');
 }
 process.exitCode = result.ok ? 0 : 1;
