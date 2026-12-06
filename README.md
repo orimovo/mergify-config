@@ -1,0 +1,99 @@
+# mergify-config
+
+Shared merge queue policy for orimovo repos: one Mergify config and two small
+actions. Mark a pull request ready and it merges once `ci-ok` is green.
+
+| Piece | Path | What it does |
+| --- | --- | --- |
+| Queue config | `.mergify.yml` | One queue rule, tested on the pull request itself, squash merge |
+| `ci-ok` action | `ci-ok/` | Turns a job's `needs` into one verdict, the only required check |
+| `changes` action | `changes/` | Reports whether a diff touches anything but docs and templates |
+
+## Enrol a repo
+
+1. Add the jobs below to the repo's pull-request workflow.
+2. Add `.mergify.yml` containing `extends: mergify-config`.
+3. Turn on Merge Queue and Merge Protections for the repo in the Mergify dashboard.
+4. Set the repo's `merge-queue` custom property to `on`. The organization
+   ruleset then requires `ci-ok` on the default branch.
+
+```yaml
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.c.outputs.code }}
+    steps:
+      - id: c
+        uses: orimovo/mergify-config/changes@v1
+
+  test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    # ...the repo's existing job, unchanged
+
+  ci-ok:
+    if: always()
+    needs: [changes, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: orimovo/mergify-config/ci-ok@v1
+        with:
+          needs: ${{ toJSON(needs) }}
+```
+
+## Rules for the workflow
+
+| Rule | Why |
+| --- | --- |
+| The workflow has no `paths` or `paths-ignore` filter | A run that never starts leaves `ci-ok` missing, and the pull request waits forever |
+| `ci-ok` lists every gating job in `needs` | A job left out cannot block a merge |
+| `ci-ok` keeps `if: always()` | Without it a failed job skips `ci-ok`, and a skipped required check counts as passing |
+| Heavy jobs carry `if: needs.changes.outputs.code == 'true'` | Docs-only pull requests then finish in two short jobs |
+
+## What the actions decide
+
+| Action | Result |
+| --- | --- |
+| `ci-ok` | Passes when each needed job succeeded or was skipped. Fails on anything else |
+| `changes` | `code` is `false` only when every changed file is inert. It is `true` on any other event, and whenever the diff cannot be read |
+
+The default inert list is `**/*.md`, `docs/**`, `LICENSE`, `LICENSE.*` and the
+issue and pull request template folders. A repo whose Markdown is built or
+shipped passes `code-paths` to keep those files on the full run:
+
+```yaml
+      - id: c
+        uses: orimovo/mergify-config/changes@v1
+        with:
+          code-paths: |
+            content/**
+```
+
+## Overriding the queue rule
+
+Mergify merges rules by name and the local one wins, so a repo that needs
+batching or another merge method redeclares `default` in full:
+
+```yaml
+extends: mergify-config
+queue_rules:
+  - name: default
+    queue_conditions:
+      - base~=^(main|master)$
+      - -draft
+      - -conflict
+      - label!=do-not-merge
+    merge_method: squash
+    batch_size: 5
+    batch_max_wait_time: 10 seconds
+```
+
+## Changing this repo
+
+A change to `.mergify.yml` reaches every enrolled repo. The actions are
+consumed at the `v1` tag, which moves only when a release is cut on purpose.

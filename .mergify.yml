@@ -1,0 +1,26 @@
+# Shared merge queue policy for orimovo repos.
+# A repo adopts it with a one-line .mergify.yml: `extends: mergify-config`.
+# No check is named here: Mergify reads the required checks from the ruleset
+# that covers the branch, so the ruleset is the only place a check is listed.
+queue_rules:
+  - name: default
+    # The only condition list. A separate merge_conditions makes the queue
+    # two-step, which forces a draft pull request and a second CI run.
+    queue_conditions:
+      - base~=^(main|master)$
+      - -draft
+      - -conflict
+      - label!=do-not-merge
+    merge_method: squash
+    batch_size: 1
+
+merge_queue:
+  max_parallel_checks: 1   # with batch_size 1: test on the pull request itself
+  queued_label: null       # a label event re-runs label-triggered workflows
+  status_comments: outcomes
+
+merge_protections_settings:
+  auto_merge_conditions:
+    - base~=^(main|master)$
+    - -draft
+    - -conflict

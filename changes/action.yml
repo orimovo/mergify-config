@@ -1,0 +1,27 @@
+name: changes
+description: Report whether a pull request touches anything other than inert files (docs and templates).
+inputs:
+  inert:
+    description: Glob patterns, one per line, for files that need no heavy CI. Replaces the default list.
+    required: false
+    default: |
+      **/*.md
+      docs/**
+      LICENSE
+      LICENSE.*
+      .github/ISSUE_TEMPLATE/**
+      .github/PULL_REQUEST_TEMPLATE/**
+  code-paths:
+    description: Glob patterns, one per line, that always count as code even when an inert pattern matches.
+    required: false
+    default: ''
+  token:
+    description: Token used to list the pull request's files.
+    required: false
+    default: ${{ github.token }}
+outputs:
+  code:
+    description: "'false' only when every changed file is inert; 'true' otherwise, and whenever the diff cannot be read."
+runs:
+  using: node24
+  main: main.js

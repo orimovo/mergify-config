@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.c.outputs.code }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: c
+        uses: ./changes
+
+  test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node --test 'test/*.test.js'
+      - name: ci-ok passes on success and skipped
+        uses: ./ci-ok
+        with:
+          needs: '{"a":{"result":"success"},"b":{"result":"skipped"}}'
+      - name: ci-ok fails on a failed job
+        id: red
+        continue-on-error: true
+        uses: ./ci-ok
+        with:
+          needs: '{"a":{"result":"success"},"b":{"result":"failure"}}'
+      - name: The failing case must have failed
+        if: steps.red.outcome != 'failure'
+        run: exit 1
+
+  ci-ok:
+    if: always()
+    needs: [changes, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./ci-ok
+        with:
+          needs: ${{ toJSON(needs) }}
