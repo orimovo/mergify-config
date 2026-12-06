@@ -20,7 +20,13 @@ merge_queue:
   status_comments: outcomes
 
 merge_protections_settings:
+  # Leaving draft queues a pull request on its own only when its branch lives
+  # in the repo itself (so its author can push here) and a person opened it.
+  # Pull requests from forks and from bots wait for a maintainer to comment
+  # `@mergifyio queue`.
   auto_merge_conditions:
     - base~=^(main|master)$
     - -draft
     - -conflict
+    - head-repo-full-name~=^orimovo/
+    - -author~=\[bot\]$

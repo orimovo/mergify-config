@@ -74,6 +74,14 @@ shipped passes `code-paths` to keep those files on the full run:
             content/**
 ```
 
+## Who gets merged without a click
+
+| Pull request | What happens when it leaves draft |
+| --- | --- |
+| Branch in the repo, opened by a person | Queued and merged once `ci-ok` is green |
+| From a fork | Nothing. A maintainer comments `@mergifyio queue` to merge it |
+| Opened by a bot (Dependabot and others) | Nothing. A maintainer comments `@mergifyio queue` to merge it |
+
 ## Overriding the queue rule
 
 Mergify merges rules by name and the local one wins, so a repo that needs
