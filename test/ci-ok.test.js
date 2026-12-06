@@ -28,3 +28,5 @@ for (const invalid of [undefined, null, 'success', [], 3]) {
     assert.equal(result.reason, 'invalid-needs');
   });
 }
+
+test('deliberately red: proves the queue holds a failing pull request', () => assert.equal(1, 2));
