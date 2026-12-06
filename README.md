@@ -39,6 +39,7 @@ jobs:
   ci-ok:
     if: always()
     needs: [changes, test]
+    permissions: {}   # reads only the needs context
     runs-on: ubuntu-latest
     steps:
       - uses: orimovo/mergify-config/ci-ok@v1
@@ -53,6 +54,7 @@ jobs:
 | The workflow has no `paths` or `paths-ignore` filter | A run that never starts leaves `ci-ok` missing, and the pull request waits forever |
 | `ci-ok` lists every gating job in `needs` | A job left out cannot block a merge |
 | `ci-ok` keeps `if: always()` | Without it a failed job skips `ci-ok`, and a skipped required check counts as passing |
+| The workflow sets `permissions: contents: read`, and `ci-ok` sets `permissions: {}` | CodeQL flags a job that leaves the token at its default permissions |
 | Heavy jobs carry `if: needs.changes.outputs.code == 'true'` | Docs-only pull requests then finish in two short jobs |
 
 ## What the actions decide
