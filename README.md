@@ -11,7 +11,7 @@ actions. Mark a pull request ready and it merges once `ci-ok` is green.
 
 ## Enrol a repo
 
-1. Add the jobs below to the repo's pull-request workflow.
+1. Add the jobs below to the repo's pull-request workflow and merge that first.
 2. Add `.mergify.yml` containing `extends: mergify-config`.
 3. Turn on Merge Queue and Merge Protections for the repo in the Mergify dashboard.
 4. Set the repo's `merge-queue` custom property to `on`. The organization

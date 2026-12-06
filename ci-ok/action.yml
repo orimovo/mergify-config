@@ -2,7 +2,7 @@ name: ci-ok
 description: Turn a job's `needs` into one verdict, so a ruleset can require a single check.
 inputs:
   needs:
-    description: 'The calling job''s needs context: ${{ toJSON(needs) }}'
+    description: The calling job's needs context, serialized with toJSON.
     required: true
 runs:
   using: node24
