@@ -4,6 +4,16 @@ inputs:
   needs:
     description: The calling job's needs context, serialized with toJSON.
     required: true
+  ignore:
+    description: >-
+      Job names, one per line, whose run time the test-time-limit does not cover.
+      A trailing * matches every name starting with what comes before it.
+    required: false
+    default: ''
+  token:
+    description: Token used to read the repo's test-time-limit property and this run's job times.
+    required: false
+    default: ${{ github.token }}
 runs:
   using: node24
   main: main.js

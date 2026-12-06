@@ -6,7 +6,7 @@ actions. Mark a pull request ready and it merges once `ci-ok` is green.
 | Piece | Path | What it does |
 | --- | --- | --- |
 | Queue config | `.mergify.yml` | One queue rule, tested on the pull request itself, squash merge |
-| `ci-ok` action | `ci-ok/` | Turns a job's `needs` into one verdict, the only required check |
+| `ci-ok` action | `ci-ok/` | Turns a job's `needs` into one verdict, the only required check, and holds jobs to the repo's `test-time-limit` |
 | `changes` action | `changes/` | Reports whether a diff touches anything but docs and templates |
 
 ## Enrol a repo
@@ -39,7 +39,8 @@ jobs:
   ci-ok:
     if: always()
     needs: [changes, test]
-    permissions: {}   # reads only the needs context
+    permissions:
+      actions: read   # reads this run's job times for the test-time-limit
     runs-on: ubuntu-latest
     steps:
       - uses: orimovo/mergify-config/ci-ok@v1
@@ -54,14 +55,14 @@ jobs:
 | The workflow has no `paths` or `paths-ignore` filter | A run that never starts leaves `ci-ok` missing, and the pull request waits forever |
 | `ci-ok` lists every gating job in `needs` | A job left out cannot block a merge |
 | `ci-ok` keeps `if: always()` | Without it a failed job skips `ci-ok`, and a skipped required check counts as passing |
-| The workflow sets `permissions: contents: read`, and `ci-ok` sets `permissions: {}` | CodeQL flags a job that leaves the token at its default permissions |
+| The workflow sets `permissions: contents: read`, and `ci-ok` sets only `actions: read` | CodeQL flags a job that leaves the token at its default permissions, and `ci-ok` needs `actions: read` to time the run's jobs |
 | Heavy jobs carry `if: needs.changes.outputs.code == 'true'` | Docs-only pull requests then finish in two short jobs |
 
 ## What the actions decide
 
 | Action | Result |
 | --- | --- |
-| `ci-ok` | Passes when each needed job succeeded or was skipped. Fails on anything else |
+| `ci-ok` | Passes when each needed job succeeded or was skipped, and on a pull request no job in the run ran longer than the repo's `test-time-limit`. Fails on anything else |
 | `changes` | `code` is `false` only when every changed file is inert. It is `true` on any other event, and whenever the diff cannot be read |
 
 The default inert list is `**/*.md`, `docs/**`, `LICENSE`, `LICENSE.*` and the
@@ -75,6 +76,35 @@ shipped passes `code-paths` to keep those files on the full run:
           code-paths: |
             content/**
 ```
+
+## Test time limit
+
+Each repo's `test-time-limit` custom property is the number of minutes any one
+job in a pull request's run may take. `ci-ok` reads the property and this
+run's job times, and fails when a job ran longer, naming the job and its time.
+
+- A job's time runs from when it starts on a runner to when it finishes, so
+  waiting for a runner never counts.
+- Only the run `ci-ok` is in is timed. Jobs in other workflows are not.
+- It applies to `pull_request` and `merge_group` runs, not to pushes.
+- An empty or absent property means no limit. A value that is not a number
+  fails `ci-ok`, so a typo cannot switch the limit off unnoticed.
+- Docs-only pull requests skip the heavy jobs, which then have no time.
+
+A repo whose pull-request run has a job that is not a test, such as a
+release build, can leave it out:
+
+```yaml
+      - uses: orimovo/mergify-config/ci-ok@v1
+        with:
+          needs: ${{ toJSON(needs) }}
+          ignore: |
+            build*
+```
+
+When a pull request makes the tests genuinely slower, raise the property in
+the repo's settings (Settings, then Custom properties) rather than ignoring the
+job.
 
 ## Who gets merged without a click
 
