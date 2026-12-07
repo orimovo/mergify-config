@@ -114,6 +114,14 @@ job.
 | From a fork | Nothing. A maintainer comments `@mergifyio queue` to merge it |
 | Opened by a bot (Dependabot and others) | Nothing. A maintainer comments `@mergifyio queue` to merge it |
 
+## Keeping pull requests up to date
+
+When `main` or `master` moves, Mergify merges it into every open pull request
+that is behind, so the pull request's own CI runs on current code. It skips
+drafts, pull requests with a conflict, pull requests already in the queue,
+forks and bots. This rule needs Workflow Automation turned on for the repo
+(`mergify products enable workflow_automation`, or the Mergify dashboard).
+
 ## Overriding the queue rule
 
 Mergify merges rules by name and the local one wins, so a repo that needs
