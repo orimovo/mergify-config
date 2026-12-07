@@ -116,11 +116,37 @@ job.
 
 ## Keeping pull requests up to date
 
-When `main` or `master` moves, Mergify merges it into every open pull request
-that is behind, so the pull request's own CI runs on current code. It skips
-drafts, pull requests with a conflict, pull requests already in the queue,
-forks and bots. This rule needs Workflow Automation turned on for the repo
-(`mergify products enable workflow_automation`, or the Mergify dashboard).
+When the default branch moves, `.github/workflows/update-open-prs.yml` merges it
+into every open pull request that is behind, so the pull request's own CI runs
+on current code. It skips drafts, conflicts (those get one comment), pull
+requests already in the merge queue, forks and bots. It replaces Mergify's
+`update` action, which Mergify is retiring.
+
+A repo adopts it with `.github/workflows/update-open-prs.yml`:
+
+```yaml
+name: Keep pull requests up to date
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+concurrency:
+  group: update-open-prs
+  cancel-in-progress: true
+permissions:
+  contents: read
+  pull-requests: write
+  checks: read
+jobs:
+  update:
+    uses: orimovo/mergify-config/.github/workflows/update-open-prs.yml@main
+    secrets:
+      token: ${{ secrets.PR_UPDATE_TOKEN }}
+```
+
+`PR_UPDATE_TOKEN` is an organization secret: a fine-grained token with
+Contents and Pull requests read and write on the orimovo repos. A branch
+updated with `GITHUB_TOKEN` starts no CI, which is the point of updating it.
 
 ## Overriding the queue rule
 
