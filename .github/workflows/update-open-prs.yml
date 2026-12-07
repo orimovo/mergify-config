@@ -1,0 +1,72 @@
+name: Keep pull requests up to date
+
+# Reusable: when a repo's default branch moves, merges it into each open pull request that is behind, so the pull
+# request's own CI runs against what the branch is now, and a clash with what just merged shows at once. It uses
+# GitHub's "Update branch" (a merge commit, never a rebase), so nobody's branch is rewritten. This replaces Mergify's
+# `update` action (Workflow Automation, which Mergify is retiring): see docs.mergify.com/workflow/move-to-github-actions.
+#
+# Left alone:
+# - drafts, forks (their branches aren't ours to push to) and pull requests opened by bots;
+# - pull requests in the merge queue (the "Mergify Merge Queue" check is running and past "under evaluation"): a new
+#   head commit would take one out of the queue, and the queue tests it on top of the branch anyway;
+# - Mergify's own pull requests (mergify/...);
+# - pull requests that conflict with the branch: those get one comment saying so.
+#
+# The update is pushed with the `token` secret (the org's PR_UPDATE_TOKEN): a commit GITHUB_TOKEN makes starts no
+# CI, and the point is the pull request's CI running again. Without it, nothing is updated.
+on:
+  workflow_call:
+    secrets:
+      token:
+        description: A token that can update pull request branches (contents and pull requests, read and write)
+        required: false
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: read
+
+jobs:
+  update:
+    name: Update pull requests behind the default branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      WRITE_TOKEN: ${{ secrets.token }}
+      BASE: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Update each one
+        run: |
+          set -uo pipefail
+          if [ -z "$WRITE_TOKEN" ]; then echo "::warning::No PR_UPDATE_TOKEN secret: nothing is updated."; exit 0; fi
+          marker='<!-- update-open-prs: conflict -->'
+          gh api "repos/$GH_REPO/pulls?state=open&base=$BASE&per_page=100" \
+            --jq ".[] | select(.draft | not) | select(.head.repo.full_name == \"$GH_REPO\")
+                      | select(.user.type != \"Bot\")
+                      | select(.head.ref | startswith(\"mergify/\") | not) | [.number, .head.sha] | @tsv" |
+          while IFS=$'\t' read -r number sha; do
+            state=$(gh api "repos/$GH_REPO/pulls/$number" --jq .mergeable_state)
+            if [ "$state" = dirty ]; then
+              if ! gh api "repos/$GH_REPO/issues/$number/comments?per_page=100" --jq '.[].body' | grep -qF "$marker"; then
+                gh api "repos/$GH_REPO/issues/$number/comments" -f body="$marker
+          This pull request conflicts with $BASE, so it can't be brought up to date or queued. Merge $BASE into it and resolve the conflicts." > /dev/null
+              fi
+              echo "#$number conflicts with $BASE: left for a person."
+              continue
+            fi
+            behind=$(gh api "repos/$GH_REPO/compare/$sha...$BASE" --jq .ahead_by)
+            if [ "${behind:-0}" -eq 0 ]; then echo "#$number is up to date."; continue; fi
+            queue=$(gh api "repos/$GH_REPO/commits/$sha/check-runs?check_name=Mergify%20Merge%20Queue" \
+              --jq '.check_runs[0] | select(.status != "completed") | .output.title // ""')
+            if [ -n "$queue" ] && ! grep -qi "under evaluation" <<< "$queue"; then
+              echo "#$number is in the merge queue ($queue): left alone."
+              continue
+            fi
+            if GH_TOKEN="$WRITE_TOKEN" gh api -X PUT "repos/$GH_REPO/pulls/$number/update-branch" -f expected_head_sha="$sha" > /dev/null; then
+              echo "#$number was $behind commits behind: $BASE merged in."
+            else
+              echo "::warning::#$number couldn't be updated."
+            fi
+          done
