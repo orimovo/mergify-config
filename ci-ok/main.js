@@ -1,5 +1,7 @@
 'use strict';
+const fs = require('node:fs');
 const { verdict } = require('./verdict');
+const { parsePrefixes, checkBranchName } = require('./branch-name');
 const { PROPERTY, GATED_EVENTS, limitFromProperties, parseIgnore, overLimit } = require('./time-limit');
 
 async function get(path) {
@@ -69,6 +71,24 @@ async function checkTimeLimit() {
   return over.length === 0;
 }
 
+// Returns true when the pull request's branch has an allowed prefix, or the check does not apply.
+function checkBranch() {
+  if (!process.env.GITHUB_EVENT_NAME?.startsWith('pull_request')) return true;
+  let event;
+  try {
+    event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+  } catch {
+    return true;
+  }
+  const raw = process.env['INPUT_BRANCH-PREFIXES'];
+  const prefixes = parsePrefixes(raw === undefined || raw.trim() === 'default' ? undefined : raw);
+  const { ok, reason } = checkBranchName(event.pull_request, process.env.GITHUB_REPOSITORY, prefixes);
+  if (ok) return true;
+  console.log(`::error::The ${reason}. The prefix decides the release version (feat/ minor, breaking/ major, `
+    + 'others patch): rename the branch, which keeps this pull request.');
+  return false;
+}
+
 async function main() {
   let needs;
   try {
@@ -86,7 +106,8 @@ async function main() {
   }
 
   const inTime = await checkTimeLimit();
-  process.exitCode = result.ok && inTime ? 0 : 1;
+  const named = checkBranch();
+  process.exitCode = result.ok && inTime && named ? 0 : 1;
 }
 
 main();

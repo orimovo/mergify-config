@@ -78,6 +78,28 @@ shipped passes `code-paths` to keep those files on the full run:
             content/**
 ```
 
+## Branch names
+
+`ci-ok` also fails a pull request whose branch doesn't start with a known prefix, because the release workflow
+reads the prefix to pick the next version:
+
+| Prefix | Release |
+| --- | --- |
+| `breaking/` | Major (minor before 1.0) |
+| `feat/`, `feature/` | Minor |
+| `fix/`, `bugfix/`, `hotfix/`, `perf/`, `chore/`, `docs/`, `ci/`, `build/`, `refactor/`, `test/`, `style/`, `revert/`, `deps/`, `infra/`, `release/` | Patch |
+
+Pull requests from forks and bots, Mergify's queue drafts, and pull requests opened before 8 December 2026 14:00
+UTC are not checked. A refused branch can be renamed in place (the branch menu on GitHub), which keeps the pull
+request. A repo can pass its own list, or an empty one to turn the check off:
+
+```yaml
+      - uses: orimovo/mergify-config/ci-ok@v1
+        with:
+          needs: ${{ toJSON(needs) }}
+          branch-prefixes: feat fix breaking chore docs
+```
+
 ## Test time limit
 
 Each repo's `test-time-limit` custom property is the number of minutes any one
