@@ -1,0 +1,29 @@
+name: Move v1
+
+# Every repo uses the actions here at the v1 tag. Each merge to main has passed the queue, so v1 follows main and a
+# change reaches the repos when it merges, with nobody moving the tag by hand.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: move-v1
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+      - name: Point v1 at this commit
+        run: |
+          git tag -f v1 "$GITHUB_SHA"
+          git push -f origin refs/tags/v1
+          echo "v1 is now ${GITHUB_SHA::7}." >> "$GITHUB_STEP_SUMMARY"

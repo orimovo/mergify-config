@@ -266,4 +266,5 @@ queue_rules:
 ## Changing this repo
 
 A change to `.mergify.yml` reaches every enrolled repo. The actions are
-consumed at the `v1` tag, which moves only when a release is cut on purpose.
+consumed at the `v1` tag, which `.github/workflows/move-v1.yml` moves to main after every merge, so a
+change reaches the repos as soon as it merges.
