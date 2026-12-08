@@ -8,6 +8,7 @@ actions. Mark a pull request ready and it merges once `ci-ok` is green.
 | Queue config | `.mergify.yml` | One queue rule, tested on the pull request itself, squash merge |
 | `ci-ok` action | `ci-ok/` | Turns a job's `needs` into one verdict, the only required check, and holds jobs to the repo's `test-time-limit` |
 | `changes` action | `changes/` | Reports whether a diff touches anything but docs and templates |
+| Release workflow | `.github/workflows/release.yml`, `release/` | Releases the default branch with one click: next version, changelog, tag and GitHub release |
 
 ## Enrol a repo
 
@@ -147,6 +148,77 @@ jobs:
 `PR_UPDATE_TOKEN` is an organization secret: a fine-grained token with
 Contents and Pull requests read and write on the orimovo repos. A branch
 updated with `GITHUB_TOKEN` starts no CI, which is the point of updating it.
+
+## Releasing with one click
+
+`.github/workflows/release.yml` releases the latest code on a repo's default branch, run from the Actions tab
+with no inputs. It finds the last `v*` tag, reads the pull requests merged since, picks the next version and
+writes the changelog from their titles.
+
+| Change since the last tag | Version |
+| --- | --- |
+| A `breaking/` branch, a `breaking-change` label or a `feat!:` title | Major (minor before 1.0) |
+| A `feat/` branch, a `feature` or `enhancement` label, or a `feat:` title | Minor |
+| Anything else | Patch |
+| The last tag is a candidate (`v1.2.0-rc.2`) | That release (`v1.2.0`) |
+| Nothing | No release |
+
+What it does next depends on where the repo keeps its version:
+
+| Repo | A run |
+| --- | --- |
+| The tag is the version (`version-files` empty) | Tags the default branch and creates the GitHub release |
+| A file names the version (`version-files` set) | Opens a `Release vX.Y.Z` pull request bumping it and the `changelog-file`. When it merges, the version change is tagged |
+| A file already names a version with no tag | Tags and releases that version |
+
+The tag is tagged by the repo's own tagger where it has one, or by this workflow when the caller also runs on a
+push that changes a version file. Set `publish: false` where the workflow the tag starts creates the GitHub
+release itself, so the two don't race.
+
+A repo adopts it with `.github/workflows/cut-release.yml`:
+
+```yaml
+name: Cut release
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only show what would be released
+        type: boolean
+        default: false
+  # Only with version-files and no tagger of the repo's own: tags the version a release pull request merged.
+  push:
+    branches: [main]
+    paths: [package.json]
+concurrency:
+  group: cut-release
+  cancel-in-progress: false
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  release:
+    uses: orimovo/mergify-config/.github/workflows/release.yml@main
+    with:
+      version-files: package.json
+      changelog-file: CHANGELOG.md
+      dry-run: ${{ inputs.dry-run == true }}
+    secrets:
+      token: ${{ secrets.PR_UPDATE_TOKEN }}
+```
+
+`version-files` takes one path per line. `package.json` (and a `package-lock.json` beside it), `pubspec.yaml`
+(whose `+build` number goes up by one), `pyproject.toml`, `Cargo.toml` and `VERSION` are known by name. Any other
+file takes a pattern whose first group is the version:
+
+```yaml
+      version-files: |
+        app/lib/ui/whats_new_screen.dart :: ^const appVersion = '([^']+)';
+```
+
+The tag and the pull request are pushed with `PR_UPDATE_TOKEN`, because a tag `GITHUB_TOKEN` pushes starts no
+workflows and a pull request it opens gets no CI. The release pull request is opened as that token's owner, so it
+merges through the queue like any other.
 
 ## Overriding the queue rule
 
