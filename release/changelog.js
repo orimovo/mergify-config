@@ -15,7 +15,7 @@ function kind(entry) {
   if (has(labels, ['breaking-change', 'breaking']) || startsWith(ref, ['breaking/']) || /^\w+(\([^)]*\))?!:/.test(title)) {
     return 'breaking';
   }
-  if (entry.bot || has(labels, ['dependencies']) || startsWith(ref, ['dependabot/', 'renovate/'])) return 'deps';
+  if (entry.bot || has(labels, ['dependencies']) || startsWith(ref, ['dependabot/', 'renovate/', 'deps/'])) return 'deps';
   if (has(labels, ['feature', 'enhancement', 'feat']) || startsWith(ref, ['feat/', 'feature/']) || /^feat(\([^)]*\))?:/i.test(title)) {
     return 'feature';
   }
@@ -24,7 +24,7 @@ function kind(entry) {
   }
   if (
     has(labels, ['maintenance', 'chore', 'ci', 'documentation', 'docs'])
-    || startsWith(ref, ['ci/', 'chore/', 'docs/', 'build/', 'refactor/', 'test/', 'release/'])
+    || startsWith(ref, ['ci/', 'chore/', 'docs/', 'build/', 'refactor/', 'test/', 'release/', 'infra/', 'style/'])
     || /^(chore|ci|docs|build|refactor|test|style)(\([^)]*\))?:/i.test(title)
   ) {
     return 'maintenance';

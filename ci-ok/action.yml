@@ -10,6 +10,13 @@ inputs:
       A trailing * matches every name starting with what comes before it.
     required: false
     default: ''
+  branch-prefixes:
+    description: >-
+      Prefixes a pull request's branch may start with (feat, fix, breaking, chore, docs and the like), separated by
+      spaces or commas. `default` is the shared list; empty turns the check off. Forks, bots and pull requests
+      opened before the rule are not checked.
+    required: false
+    default: default
   token:
     description: Token used to read the repo's test-time-limit property and this run's job times.
     required: false
