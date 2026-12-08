@@ -26,6 +26,10 @@ inputs:
     description: A file the release pull request writes the notes to, such as release-notes/{tag}.md.
     required: false
     default: ''
+  labels:
+    description: Labels for the release pull request, one per line, such as a repo's label that starts its full CI.
+    required: false
+    default: ''
   publish:
     description: Create the GitHub release. Set false where the workflow the tag starts publishes it.
     required: false

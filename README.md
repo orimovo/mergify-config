@@ -216,6 +216,8 @@ file takes a pattern whose first group is the version:
         app/lib/ui/whats_new_screen.dart :: ^const appVersion = '([^']+)';
 ```
 
+`labels` puts labels on the release pull request, for a repo whose full CI runs only on a labelled one.
+
 The tag and the pull request are pushed with `PR_UPDATE_TOKEN`, because a tag `GITHUB_TOKEN` pushes starts no
 workflows and a pull request it opens gets no CI. The release pull request is opened as that token's owner, so it
 merges through the queue like any other.

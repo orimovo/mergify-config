@@ -176,6 +176,8 @@ async function openReleasePullRequest({ tag, version, entries, previous, specs, 
     body,
     draft: false,
   });
+  const labels = input('labels').split(/[\n,]/).map((l) => l.trim()).filter(Boolean);
+  if (labels.length) await request('POST', `/repos/${repo}/issues/${pr.number}/labels`, { labels });
   output('pull-request', pr.html_url);
   summary(`Opened ${pr.html_url}. It merges once its checks pass, and the merge tags ${tag}.`);
 }

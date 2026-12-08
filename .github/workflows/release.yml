@@ -28,6 +28,10 @@ on:
         description: A file the release pull request writes the notes to, such as release-notes/{tag}.md
         type: string
         default: ''
+      labels:
+        description: Labels for the release pull request, one per line
+        type: string
+        default: ''
       publish:
         description: Create the GitHub release; false where the workflow the tag starts publishes it
         type: boolean
@@ -96,6 +100,7 @@ jobs:
           version-files: ${{ inputs.version-files }}
           changelog-file: ${{ inputs.changelog-file }}
           notes-file: ${{ inputs.notes-file }}
+          labels: ${{ inputs.labels }}
           publish: ${{ inputs.publish }}
           tag-prefix: ${{ inputs.tag-prefix }}
           initial-version: ${{ inputs.initial-version }}
