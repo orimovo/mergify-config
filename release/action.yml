@@ -1,0 +1,52 @@
+name: release
+description: Work out the next version from the changes since the last tag, then tag and release it, or open the pull request that does.
+inputs:
+  token:
+    description: >-
+      Token that pushes the tag or release branch and opens the pull request. Use one that is not GITHUB_TOKEN (the
+      org's PR_UPDATE_TOKEN): a tag or pull request GITHUB_TOKEN makes starts no workflows, so the build and CI never run.
+    required: false
+    default: ${{ github.token }}
+  tag-prefix:
+    description: What comes before the version in a tag.
+    required: false
+    default: v
+  version-files:
+    description: >-
+      Files that name the version, one per line; the first is the one read. A path alone works for package.json,
+      pubspec.yaml, pyproject.toml, Cargo.toml and VERSION; otherwise add " :: " and a regular expression whose
+      first group is the version. When set, a release is a pull request that changes them.
+    required: false
+    default: ''
+  changelog-file:
+    description: A changelog the release pull request adds a section to, such as CHANGELOG.md.
+    required: false
+    default: ''
+  notes-file:
+    description: A file the release pull request writes the notes to, such as release-notes/{tag}.md.
+    required: false
+    default: ''
+  publish:
+    description: Create the GitHub release. Set false where the workflow the tag starts publishes it.
+    required: false
+    default: 'true'
+  initial-version:
+    description: The version of a repo's first release.
+    required: false
+    default: 0.1.0
+  dry-run:
+    description: Only show what would be released.
+    required: false
+    default: 'false'
+outputs:
+  tag:
+    description: The tag released, or that the pull request will release.
+  version:
+    description: The same, without the prefix.
+  release-url:
+    description: The GitHub release, when one was created.
+  pull-request:
+    description: The release pull request, when one was opened.
+runs:
+  using: node24
+  main: main.js
