@@ -1,0 +1,35 @@
+name: kscript-bump
+description: >-
+  Move a repo's KScript pins to KScript's newest release and open a pull request for it, so the repo's CI tests it
+  and the merge queue merges (and deploys) it once ci-ok is green.
+inputs:
+  token:
+    description: >-
+      Token that pushes the branch and opens the pull request: the org's PR_UPDATE_TOKEN. A pull request GITHUB_TOKEN
+      opens starts no CI, so it would never merge; one a bot opens waits for `@mergifyio queue`.
+    required: true
+  files:
+    description: >-
+      The files that pin KScript, one per line: a kscript.json ("kscript": "<version>") or a Dockerfile
+      (ARG KSCRIPT_VERSION=, and ARG KSCRIPT_REF= when it pins the commit).
+    required: true
+  kscript-repo:
+    description: The repo whose newest release to move to.
+    required: false
+    default: orimovo/kscript
+  version:
+    description: A release to move to instead of the newest, such as v0.66.0.
+    required: false
+    default: ''
+  dry-run:
+    description: Only show what would change.
+    required: false
+    default: 'false'
+outputs:
+  version:
+    description: The version the pins were moved to.
+  pull-request:
+    description: The pull request, when one was opened or was already open.
+runs:
+  using: node24
+  main: main.js

@@ -9,6 +9,7 @@ actions. Mark a pull request ready and it merges once `ci-ok` is green.
 | `ci-ok` action | `ci-ok/` | Turns a job's `needs` into one verdict, the only required check, and holds jobs to the repo's `test-time-limit` |
 | `changes` action | `changes/` | Reports whether a diff touches anything but docs and templates |
 | Release workflow | `.github/workflows/release.yml`, `release/` | Releases the default branch with one click: next version, changelog, tag and GitHub release |
+| KScript bump | `.github/workflows/kscript-bump.yml`, `kscript-bump/` | Opens a pull request moving a site's KScript pin to the newest release; the queue merges and deploys it once `ci-ok` is green |
 
 ## Enrol a repo
 

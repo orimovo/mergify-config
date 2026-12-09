@@ -1,0 +1,81 @@
+name: KScript bump
+
+# Moves a repo's KScript pins to KScript's newest release and opens a pull request (chore/kscript-<version>). The
+# repo's own CI tests it, and the merge queue merges it once ci-ok is green, which deploys the site. A failed check
+# leaves it open. KScript's release workflow starts each site's caller as soon as a release is published (a
+# repository_dispatch of type kscript-release), and the caller's daily schedule catches any it missed.
+#
+# A repo calls it from .github/workflows/kscript-bump.yml:
+#
+#   on:
+#     repository_dispatch:
+#       types: [kscript-release]
+#     schedule:
+#       - cron: '23 7 * * *'
+#     workflow_dispatch:
+#   permissions:
+#     contents: read
+#   jobs:
+#     bump:
+#       uses: orimovo/mergify-config/.github/workflows/kscript-bump.yml@main
+#       with:
+#         files: site/kscript.json
+#       secrets:
+#         token: ${{ secrets.PR_UPDATE_TOKEN }}
+on:
+  workflow_call:
+    inputs:
+      files:
+        description: The files that pin KScript, one per line (kscript.json or Dockerfile)
+        type: string
+        required: true
+      version:
+        description: A release to move to instead of the newest, such as v0.66.0
+        type: string
+        default: ''
+      dry-run:
+        description: Only show what would change
+        type: boolean
+        default: false
+      runs-on:
+        description: The runner, as JSON
+        type: string
+        default: '"ubuntu-latest"'
+    secrets:
+      token:
+        description: >-
+          The org's PR_UPDATE_TOKEN. A pull request GITHUB_TOKEN opens starts no CI, so it would never merge.
+        required: true
+    outputs:
+      version:
+        value: ${{ jobs.bump.outputs.version }}
+      pull-request:
+        value: ${{ jobs.bump.outputs.pull-request }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kscript-bump-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Bump KScript
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+      pull-request: ${{ steps.bump.outputs.pull-request }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - id: bump
+        uses: orimovo/mergify-config/kscript-bump@main
+        with:
+          token: ${{ secrets.token }}
+          files: ${{ inputs.files }}
+          version: ${{ inputs.version || github.event.client_payload.version || '' }}
+          dry-run: ${{ inputs.dry-run }}
