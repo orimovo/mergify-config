@@ -13,6 +13,11 @@ queue_rules:
       - label!=do-not-merge
     merge_method: squash
     batch_size: 1
+    # A failed queue check runs once more before the pull request leaves the
+    # queue, so a one-off failure (a flaky test, a release mid-upload) doesn't
+    # leave it sitting outside the queue until someone requeues it. Retries
+    # need a draft pull request per queued pull request: in-place checks are off.
+    max_checks_retries: 1
 
 merge_queue:
   max_parallel_checks: 1   # with batch_size 1: test on the pull request itself
