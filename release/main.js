@@ -7,11 +7,14 @@ const changelog = require('./changelog');
 const files = require('./files');
 
 const input = (name) => (process.env[`INPUT_${name.toUpperCase()}`] || '').trim();
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+const gitRaw = (...args) => execFileSync('git', args, { encoding: 'utf8' });
+const git = (...args) => gitRaw(...args).trim();
 const api = process.env.GITHUB_API_URL || 'https://api.github.com';
 const server = process.env.GITHUB_SERVER_URL || 'https://github.com';
 const repo = process.env.GITHUB_REPOSITORY;
 const token = input('token');
+const direct = ['true', 'resume'].includes(input('direct-release'))
+  ? require('./direct').directRelease({ repo, token, request, git, gitRaw, summary }) : null;
 
 async function request(method, route, body) {
   const res = await fetch(`${api}${route}`, {
@@ -122,6 +125,7 @@ async function openReleasePullRequest({ tag, version, entries, previous, specs, 
   const owner = repo.split('/')[0];
   const open = await request('GET', `/repos/${repo}/pulls?state=open&head=${owner}:${encodeURIComponent(branch)}`);
   if (open.length) {
+    if (direct && !dryRun) await direct.finish(open[0].number);
     summary(`${tag} already has a release pull request: ${open[0].html_url}`);
     output('pull-request', open[0].html_url);
     return;
@@ -153,7 +157,9 @@ async function openReleasePullRequest({ tag, version, entries, previous, specs, 
   }
 
   const notes = changelog.releaseNotes(entries, { repo, previous, tag, server });
-  const body = `Merging this releases **${tag}** from ${defaultBranch}: it bumps ${changed.map((f) => `\`${f}\``).join(', ')}, `
+  const body = direct
+    ? `<!-- direct-release -->\nOpened by the Cut release workflow. This version bump merges directly${direct.last ? ' after Merge last clears' : ''}.\n\n${notes}`
+    : `Merging this releases **${tag}** from ${defaultBranch}: it bumps ${changed.map((f) => `\`${f}\``).join(', ')}, `
     + `and the version change tags and releases it.\n\nOpened by the Cut release workflow. Edit the changelog here before it merges `
     + `if it needs it, or close this to skip the release.\n\n${notes}`;
   summary(`## ${tag} (release pull request)\n\n${git('diff')}\n\n${notes}`);
@@ -167,7 +173,8 @@ async function openReleasePullRequest({ tag, version, entries, previous, specs, 
   git('checkout', '-B', branch);
   git('add', '--', ...changed);
   git('-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com',
-    'commit', '-m', `Release ${tag}`);
+    'commit', '-m', `Release ${tag}${direct ? ' [skip ci]' : ''}`);
+  const attest = direct?.prepare(branch, defaultBranch);
   git('push', '--force', remoteUrl(), `HEAD:refs/heads/${branch}`);
   const pr = await request('POST', `/repos/${repo}/pulls`, {
     title: `Release ${tag}`,
@@ -177,12 +184,23 @@ async function openReleasePullRequest({ tag, version, entries, previous, specs, 
     draft: false,
   });
   const labels = input('labels').split(/[\n,]/).map((l) => l.trim()).filter(Boolean);
+  if (direct?.last) labels.push('merge-last');
   if (labels.length) await request('POST', `/repos/${repo}/issues/${pr.number}/labels`, { labels });
   output('pull-request', pr.html_url);
+  if (direct) {
+    await attest(pr);
+    await direct.finish(pr.number);
+    return;
+  }
   summary(`Opened ${pr.html_url}. It merges once its checks pass, and the merge tags ${tag}.`);
 }
 
 async function main() {
+  if (input('direct-release') === 'resume') {
+    if (!direct.last) throw new Error('Only KScript releases wait for Merge last');
+    return direct.finish();
+  }
+  if (direct && input('version-files') !== direct.file) throw new Error('Unexpected direct release file');
   const prefix = input('tag-prefix') || 'v';
   const specs = files.parseSpecs(input('version-files'));
   const publish = input('publish') !== 'false';

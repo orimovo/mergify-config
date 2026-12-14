@@ -44,6 +44,7 @@ jobs:
           marker='<!-- update-open-prs: conflict -->'
           gh api "repos/$GH_REPO/pulls?state=open&base=$BASE&per_page=100" \
             --jq ".[] | select(.draft | not) | select(.head.repo.full_name == \"$GH_REPO\")
+                      | select((.body // \"\") | startswith(\"<!-- direct-release -->\") | not)
                       | select(.user.type != \"Bot\")
                       | select(.head.ref | startswith(\"mergify/\") | not) | [.number, .head.sha] | @tsv" |
           while IFS=$'\t' read -r number sha; do

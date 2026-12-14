@@ -198,6 +198,16 @@ The tag is tagged by the repo's own tagger where it has one, or by this workflow
 push that changes a version file. Set `publish: false` where the workflow the tag starts creates the GitHub
 release itself, so the two don't race.
 
+FlowIDE and KScript opt into `direct-release: true` for Cut release. Deploy the shared action and reusable
+workflow first, then enable the callers and their Mergify exclusions. The shared `PR_UPDATE_TOKEN` must be
+allowed to merge past the required checks and trigger the tag workflow. A refused merge fails the run.
+
+Only a generated `release/vX.Y.Z` PR with the exact expected `pubspec.yaml` or `VERSION` bump qualifies.
+The branch commit skips CI. The squash commit runs the usual tagger. A new cut closes older generated PRs.
+KScript's existing Merge last job resumes a waiting release after other work clears. Keep its signed PR
+comment in the description and its commit intact. If the token rotates or the version file changes while
+waiting, close the stale PR and run Cut release again.
+
 A repo adopts it with `.github/workflows/cut-release.yml`:
 
 ```yaml
