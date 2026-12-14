@@ -16,6 +16,10 @@ name: Release
 on:
   workflow_call:
     inputs:
+      direct-release:
+        description: Directly squash validated FlowIDE or KScript release bumps
+        type: boolean
+        default: false
       version-files:
         description: Files that name the version, one per line (see release/action.yml)
         type: string
@@ -96,7 +100,8 @@ jobs:
       - id: release
         uses: orimovo/mergify-config/release@main
         with:
-          token: ${{ secrets.token || github.token }}
+          direct-release: ${{ inputs.direct-release }}
+          token: ${{ secrets.token || (!inputs.direct-release && github.token) || '' }}
           version-files: ${{ inputs.version-files }}
           changelog-file: ${{ inputs.changelog-file }}
           notes-file: ${{ inputs.notes-file }}

@@ -7,6 +7,10 @@ inputs:
       org's PR_UPDATE_TOKEN): a tag or pull request GITHUB_TOKEN makes starts no workflows, so the build and CI never run.
     required: false
     default: ${{ github.token }}
+  direct-release:
+    description: Use true for a direct release or resume to finish a waiting KScript release
+    required: false
+    default: 'false'
   tag-prefix:
     description: What comes before the version in a tag.
     required: false
