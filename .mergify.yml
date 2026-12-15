@@ -35,3 +35,6 @@ merge_protections_settings:
     - -conflict
     - head-repo-full-name~=^orimovo/
     - -author~=\[bot\]$
+
+conflict_resolvers:
+  - auto: true
