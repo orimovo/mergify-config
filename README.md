@@ -134,7 +134,7 @@ job.
 
 | Pull request | What happens when it leaves draft |
 | --- | --- |
-| Branch in the repo, opened by a person | Queued and merged once `ci-ok` is green |
+| Branch in the repo, opened by a person | Queued and merged once `ci-ok` is green. Checked on every event, so one that was behind or conflicted when it left draft is still queued once it is not |
 | From a fork | Nothing. A maintainer comments `@mergifyio queue` to merge it |
 | Opened by a bot (Dependabot and others) | Nothing. A maintainer comments `@mergifyio queue` to merge it |
 

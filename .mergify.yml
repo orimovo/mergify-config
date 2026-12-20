@@ -36,5 +36,22 @@ merge_protections_settings:
     - head-repo-full-name~=^orimovo/
     - -author~=\[bot\]$
 
+# Leaving draft is a single event. A pull request that is behind, conflicted or
+# still computing its mergeability at that moment is never looked at again, so
+# it sits green and unqueued until someone comments `@mergifyio queue`. This rule
+# is checked on every event (a push, a finished check, a base change) and queues
+# the same pull requests that merge_protections_settings above names.
+pull_request_rules:
+  - name: queue pull requests opened by a person from a branch in the repo
+    conditions:
+      - base~=^(main|master)$
+      - -draft
+      - -conflict
+      - head-repo-full-name~=^orimovo/
+      - -author~=\[bot\]$
+      - label!=do-not-merge
+    actions:
+      queue:
+
 conflict_resolvers:
   - auto: true
