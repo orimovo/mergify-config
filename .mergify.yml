@@ -11,6 +11,11 @@ queue_rules:
       - -draft
       - -conflict
       - label!=do-not-merge
+      # Named here because the ruleset's required checks were not applied as
+      # queue conditions: kscript-lang #159, #162, #163 and #165 merged while
+      # `ci-ok` was failing or had not started (queue reported "no time running
+      # CI"), and main stopped compiling.
+      - check-success=ci-ok
     merge_method: squash
     batch_size: 1
     # A failed queue check runs once more before the pull request leaves the
