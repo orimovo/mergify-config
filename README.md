@@ -138,6 +138,8 @@ job.
 | From a fork | Nothing. A maintainer comments `@mergifyio queue` to merge it |
 | Opened by a bot (Dependabot and others) | Nothing. A maintainer comments `@mergifyio queue` to merge it |
 
+The queue also requires `check-success=ci-ok`: a pull request that queues while `ci-ok` is pending or failing waits (or leaves the queue) instead of merging.
+
 ## Keeping pull requests up to date
 
 When the default branch moves, `.github/workflows/update-open-prs.yml` merges it
