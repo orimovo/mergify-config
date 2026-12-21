@@ -4,9 +4,10 @@
 # that covers the branch, so the ruleset is the only place a check is listed.
 queue_rules:
   - name: default
-    # The only condition list. A separate merge_conditions makes the queue
-    # two-step, which forces a draft pull request and a second CI run.
-    queue_conditions:
+    # merge_conditions must stay identical to queue_conditions. A different
+    # list makes the queue two-step, which forces a draft pull request and a
+    # second CI run.
+    queue_conditions: &conditions
       - base~=^(main|master)$
       - -draft
       - -conflict
@@ -16,13 +17,14 @@ queue_rules:
       # `ci-ok` was failing or had not started (queue reported "no time running
       # CI"), and main stopped compiling.
       - check-success=ci-ok
+    merge_conditions: *conditions
     merge_method: squash
     batch_size: 1
-    # A failed queue check runs once more before the pull request leaves the
-    # queue, so a one-off failure (a flaky test, a release mid-upload) doesn't
-    # leave it sitting outside the queue until someone requeues it. Retries
-    # need a draft pull request per queued pull request: in-place checks are off.
-    max_checks_retries: 1
+    # Must stay 0. Any retry makes Mergify test on a draft pull request instead
+    # of the pull request itself, and the queue did not wait for that draft:
+    # kscript-lang #188 was behind main and merged in 23 seconds while its
+    # draft #191 was still running CI.
+    max_checks_retries: 0
 
 merge_queue:
   max_parallel_checks: 1   # with batch_size 1: test on the pull request itself
